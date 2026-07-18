@@ -1,0 +1,138 @@
+1. Launch EC2 Instance
+ssh -i key.pem ubuntu@<public-ip>
+
+2. Update the System
+sudo apt-get update
+
+3. Install Docker
+sudo apt-get install docker.io -y
+
+4. Check Docker Version
+docker --version
+
+5. Check Docker Service
+sudo systemctl status docker
+
+If Docker is not running:
+
+sudo systemctl start docker
+sudo systemctl enable docker
+
+6. Add Ubuntu User to Docker Group
+sudo usermod -aG docker ubuntu
+
+Refresh the group:
+
+newgrp docker
+
+Verify:
+
+docker ps
+
+7. Create Project Directory
+mkdir java-simple
+cd java-simple
+
+8. Create Source Directory
+mkdir src
+
+9. Create Main.java
+nano src/Main.java
+
+Paste the following code:
+
+import java.io.IOException;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import com.sun.net.httpserver.HttpServer;
+
+public class Main {
+
+    public static void main(String[] args) throws IOException {
+
+        HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
+
+        server.createContext("/", exchange -> {
+
+            String response = "Hello from Java 17 Docker!";
+
+            exchange.sendResponseHeaders(200, response.length());
+
+            OutputStream os = exchange.getResponseBody();
+
+            os.write(response.getBytes());
+
+            os.close();
+
+        });
+
+        server.start();
+
+        System.out.println("Server Started on Port 8080");
+    }
+}
+
+Save the file:
+
+Ctrl + O → Enter
+Ctrl + X
+10. Create notes.txt
+nano notes.txt
+
+Write your notes, then save:
+
+Ctrl + O → Enter
+Ctrl + X
+11. Create Dockerfile
+nano Dockerfile
+
+Paste:
+
+FROM eclipse-temurin:17-jdk-alpine
+
+WORKDIR /app
+
+COPY src/Main.java .
+
+RUN javac Main.java
+
+EXPOSE 8080
+
+CMD ["java","Main"]
+
+Save and exit.
+
+12. Check Project Structure
+java-simple/
+├── Dockerfile
+├── notes.txt
+└── src/
+    └── Main.java
+
+13. Build Docker Image
+docker build -t java-app .
+14. Check Images
+docker images
+15. Run Container
+docker run -d -p 8080:8080 --name java-container java-app
+16. Verify Running Container
+docker ps
+17. Check Logs
+docker logs java-container
+
+Expected output:
+
+Server Started on Port 8080
+18. Test the Application
+
+From the EC2 instance:
+
+curl localhost:8080
+
+Output:
+
+Hello from Java 17 Docker!
+
+Or in your browser:
+
+http://<EC2-Public-IP>:8080
